@@ -1,0 +1,26 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,calc}
+\tikzset{box/.style={draw=#1!70!black,fill=#1!12,rounded corners=3pt,thick,align=center,minimum height=9mm,inner sep=5pt,font=\small},
+ dec/.style={draw=orange!70!black,fill=orange!15,diamond,aspect=2.6,thick,align=center,inner sep=1pt,font=\footnotesize},
+ arr/.style={-{Latex[length=2.6mm]},thick,draw=black!70}}
+\begin{document}
+
+\begin{tikzpicture}[node distance=8mm and 4mm]
+\node[box=blue](s){Your data};
+\node[dec,below=7mm of s](d1){Response type?};
+\draw[arr](s)--(d1);
+\node[box=green,below left=14mm and 28mm of d1](ts){Fuzzy time series:\\\texttt{TimeSeriesFuzzy}};
+\node[box=green,below=14mm of d1](u){Values in (0,1): \texttt{BetaFuzzy},\\\texttt{LogisticFuzzy}; counts: \texttt{GLMFuzzy}};
+\node[dec,below right=12mm and 28mm of d1](d2){Real-valued\\goal?};
+\draw[arr](d1)--node[above,sloped,font=\footnotesize]{time order}(ts);
+\draw[arr](d1)--node[right,font=\footnotesize]{bounded / count}(u);
+\draw[arr](d1)--node[above,sloped,font=\footnotesize]{real}(d2);
+\node[box=green,below=22mm of d2](l2){High-dimensional:\\\texttt{LassoFuzzy}, \texttt{RidgeFuzzy},\\\texttt{PCRFuzzy}, \texttt{PLSFuzzy}};
+\node[box=green,left=6mm of l2](l1){Linear, interpretable:\\\texttt{DiamondLS}, \texttt{TanakaLP},\\\texttt{PanelFuzzy}};
+\node[box=green,right=6mm of l2](l3){Outliers / errors in $X$:\\\texttt{RobustMFuzzy}, \texttt{LMSFuzzy},\\\texttt{TheilSenFuzzy}, \texttt{TLSFuzzy}};
+\node[box=green,below=10mm of l2](l4){Nonlinear: \texttt{SplineFuzzy}, \texttt{AdditiveFuzzy}, \texttt{LocalFuzzy},\\\texttt{GBMFuzzy}, \texttt{GPFuzzy}, \texttt{SVRFuzzy}, \texttt{TSKFuzzy}, \texttt{NeuralFuzzy}};
+\draw[arr](d2)--(l1);\draw[arr](d2)--(l2);\draw[arr](d2)--(l3);
+\draw[arr](l2)--(l4);
+\end{tikzpicture}
+\end{document}

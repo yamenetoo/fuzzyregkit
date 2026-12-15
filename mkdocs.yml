@@ -1,0 +1,44 @@
+site_name: fuzzyregkit
+site_description: A unified toolkit for fuzzy regression
+site_url: https://yamenetoo.github.io/fuzzyregkit/
+repo_url: https://github.com/yamenetoo/fuzzyregkit
+theme:
+  name: material
+  logo: logo/logo.png
+  favicon: logo/logo-small.png
+  features: [navigation.sections, content.code.copy, toc.integrate]
+nav:
+  - Home: index.md
+  - User guide: user-guide.md
+  - Theory: theory.md
+  - Data types: data-types.md
+  - Distances and metrics: distances.md
+  - Model catalogue: models.md
+  - Scope and limits: limits.md
+  - API reference: api.md
+  - References: references.md
+plugins:
+  - search
+  - i18n:
+      docs_structure: suffix
+      fallback_to_default: true
+      reconfigure_material: true
+      languages:
+        - {locale: en, default: true, name: English, build: true}
+        - locale: ar
+          name: العربية
+          build: true
+          nav_translations: {Home: الرئيسية, User guide: دليل الاستخدام, Theory: النظرية, Data types: أنواع البيانات, Distances and metrics: المسافات والمقاييس, Model catalogue: فهرس النماذج, Scope and limits: النطاق والحدود, API reference: مرجع الواجهة, References: المراجع}
+        - locale: fa
+          name: فارسی
+          build: true
+          nav_translations: {Home: خانه, User guide: راهنمای کاربر, Theory: نظریه, Data types: انواع داده, Distances and metrics: فاصله‌ها و معیارها, Model catalogue: فهرست مدل‌ها, Scope and limits: دامنه و محدودیت‌ها, API reference: مرجع API, References: مراجع}
+markdown_extensions:
+  - admonition
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.arithmatex: {generic: true}
+  - pymdownx.highlight
+  - pymdownx.superfences
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js

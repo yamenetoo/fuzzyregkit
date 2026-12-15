@@ -1,0 +1,18 @@
+Package: fuzzyregkit
+Type: Package
+Title: A Unified Toolkit for Fuzzy Regression
+Version: 1.0.0
+Authors@R: c(
+    person("M. Yamen", "AL-Mohamad", email = "yamenmohamad@tabrizu.ac.ir", role = c("aut", "cre"), comment = c(ORCID = "0009-0009-1665-7203")),
+    person("Abbas", "Parchami", role = c("aut", "cph")),
+    person("Mohammad Ghasem", "Akbari", role = "aut"))
+Description: Fuzzy regression for triangular fuzzy responses with one data structure and a common interface.
+    Each model applies an existing estimator from base R or a CRAN package (stats, glmnet, MASS, betareg, mgcv,
+    pls, quantreg) to the centre and the two spreads of the response; see the references in each help page.
+License: MIT + file LICENSE
+Encoding: UTF-8
+Depends: R (>= 4.1)
+Imports: stats, MASS, glmnet, betareg, mgcv, pls, quantreg
+Suggests: testthat (>= 3.0.0)
+Config/testthat/edition: 3
+RoxygenNote: 7.3.1

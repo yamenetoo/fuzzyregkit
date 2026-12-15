@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1536 1024" width="1536" height="1024">
+<defs>
+  <linearGradient id="gb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5aa0f2" stop-opacity=".75"/><stop offset="1" stop-color="#cfe3fb" stop-opacity=".25"/></linearGradient>
+  <linearGradient id="go" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5a623" stop-opacity=".8"/><stop offset="1" stop-color="#fde4b8" stop-opacity=".25"/></linearGradient>
+  <linearGradient id="band" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#79b0f4" stop-opacity=".25"/><stop offset="1" stop-color="#79b0f4" stop-opacity=".55"/></linearGradient>
+  <linearGradient id="gPy" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b6cb0"/><stop offset="1" stop-color="#0b2a5b"/></linearGradient><linearGradient id="gR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5c6f8a"/><stop offset="1" stop-color="#0b2a5b"/></linearGradient>
+</defs>
+<rect width="1536" height="1024" fill="#fff"/>
+<!-- swooshes -->
+<path d="M340 300 C230 400 235 540 360 585 C560 640 900 600 1130 440 C960 530 640 590 420 560 C300 540 270 430 340 300Z" fill="#0b2a5b"/>
+<path d="M915 135 C1100 70 1300 70 1335 190 C1350 250 1320 280 1295 300 C1330 220 1290 150 1180 125 C1100 108 990 115 915 135Z" fill="#0b2a5b"/>
+<!-- axes -->
+<path d="M388 520 V190" stroke="#0b2a5b" stroke-width="7" fill="none"/><path d="M370 200 L388 150 L406 200Z" fill="#0b2a5b"/>
+<path d="M388 522 H1060" stroke="#0b2a5b" stroke-width="7" fill="none"/><path d="M1050 504 L1092 522 L1050 540Z" fill="#0b2a5b"/>
+<text x="296" y="215" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-style="italic" font-size="64" fill="#0b2a5b">ỹ</text>
+<text x="1104" y="556" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-style="italic" font-size="64" fill="#0b2a5b">x</text>
+<!-- trapezoidal fuzzy numbers -->
+<path d="M408 520 L500 270 H556 L690 520Z" fill="url(#gb)" stroke="#4d93e8" stroke-width="3"/>
+<path d="M535 520 L650 218 H730 L880 520Z" fill="url(#gb)" stroke="#4d93e8" stroke-width="3" opacity=".9"/>
+<path d="M690 520 L820 160 H880 L1035 520Z" fill="url(#go)" stroke="#f5a623" stroke-width="3"/>
+<g stroke-dasharray="9 8" stroke-width="3"><path d="M530 270 V520" stroke="#4d93e8"/><path d="M700 215 V520" stroke="#4d93e8"/><path d="M855 160 V520" stroke="#f5a623"/></g>
+<!-- band and regression curve -->
+<path d="M398 420 C560 410 700 330 860 285 C960 258 1030 215 1092 172 V348 C1030 330 960 330 860 350 C700 395 560 500 398 500Z" fill="url(#band)"/>
+<path d="M398 465 C560 465 650 410 740 358 C830 310 910 275 990 261 C1030 254 1060 250 1092 247" stroke="#0b2a5b" stroke-width="6" fill="none"/>
+<g fill="#0b2a5b"><circle cx="517" cy="453" r="12"/><circle cx="650" cy="399" r="12"/><circle cx="740" cy="358" r="12"/><circle cx="868" cy="298" r="12"/><circle cx="990" cy="261" r="12"/></g>
+<!-- language badge(s) (neutral, not the official logos) -->
+<g id="badge-python"><circle cx="1235" cy="365" r="105" fill="url(#gPy)"/><circle cx="1235" cy="365" r="105" fill="none" stroke="#fff" stroke-width="10"/><text x="1235" y="397" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-weight="bold" font-size="92" fill="#f2c230">Py</text></g>
+<!-- wordmark -->
+<text x="170" y="790" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-weight="bold" font-size="215" letter-spacing="-6"><tspan fill="#0b2a5b">fuzzy</tspan><tspan fill="#0b5ebf">regkit</tspan></text>
+<path d="M160 866 H250" stroke="#0b2a5b" stroke-width="4"/><path d="M1286 866 H1376" stroke="#0b2a5b" stroke-width="4"/>
+<text x="768" y="884" text-anchor="middle" font-family="DejaVu Sans, Liberation Sans, Arial, sans-serif" font-size="54" fill="#0b2a5b">Fuzzy Regression in Python</text>
+</svg>

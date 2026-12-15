@@ -1,0 +1,18 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,calc}
+\tikzset{box/.style={draw=#1!70!black,fill=#1!12,rounded corners=3pt,thick,align=center,minimum height=9mm,inner sep=5pt,font=\small},
+ dec/.style={draw=orange!70!black,fill=orange!15,diamond,aspect=2.6,thick,align=center,inner sep=1pt,font=\footnotesize},
+ arr/.style={-{Latex[length=2.6mm]},thick,draw=black!70}}
+\begin{document}
+
+\begin{tikzpicture}[node distance=6mm]
+\node[box=blue,minimum width=36mm](x1){$X$ crisp\\($n\times p$ array)};
+\node[box=blue,below=14mm of x1,minimum width=36mm](x2){$X$ fuzzy\\(FuzzyArray / list)};
+\node[box=orange,right=30mm of x1,minimum width=30mm](y1){$Y$ fuzzy};
+\node[box=orange,right=30mm of x2,minimum width=30mm](y2){$Y$ crisp};
+\draw[arr](x1)--node[above,font=\footnotesize]{\texttt{crisp\_fuzzy}}(y1);
+\draw[arr](x2)--node[below,font=\footnotesize]{\texttt{fuzzy\_crisp}}(y2);
+\draw[arr](x2)--node[pos=.3,above,sloped,font=\footnotesize]{\texttt{fuzzy\_fuzzy}}(y1);
+\end{tikzpicture}
+\end{document}

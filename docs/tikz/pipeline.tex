@@ -1,0 +1,21 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,calc}
+\tikzset{box/.style={draw=#1!70!black,fill=#1!12,rounded corners=3pt,thick,align=center,minimum height=9mm,inner sep=5pt,font=\small},
+ dec/.style={draw=orange!70!black,fill=orange!15,diamond,aspect=2.6,thick,align=center,inner sep=1pt,font=\footnotesize},
+ arr/.style={-{Latex[length=2.6mm]},thick,draw=black!70}}
+\begin{document}
+
+\begin{tikzpicture}[node distance=6mm]
+\node[box=blue](a){Input: $X$ crisp or fuzzy,\\ $Y$ fuzzy (\texttt{FuzzyArray})};
+\node[box=blue,right=of a](b){\texttt{design\_matrix}\\fuzzy $X\to(m,l,r)$ columns};
+\node[box=blue,right=of b](c){\texttt{y.clr()}\\targets $m,\;l,\;r$};
+\node[box=green,below=9mm of c](d){spread transform\\identity / log};
+\node[box=green,left=of d](e){three crisp fits\\(published estimator)};
+\node[box=green,left=of e](f){\texttt{predict}: $\hat m,\hat l,\hat r$};
+\node[box=green,below=9mm of f](g){clip spreads\\$\ge$ \texttt{min\_spread}};
+\node[box=blue,right=of g](h){\texttt{FuzzyArray.from\_clr}\\fuzzy prediction};
+\node[box=orange,right=of h](i){\texttt{evaluate}: RMSE, $R^2$,\\coverage, overlap};
+\draw[arr](a)--(b);\draw[arr](b)--(c);\draw[arr](c)--(d);\draw[arr](d)--(e);\draw[arr](e)--(f);\draw[arr](f)--(g);\draw[arr](g)--(h);\draw[arr](h)--(i);
+\end{tikzpicture}
+\end{document}

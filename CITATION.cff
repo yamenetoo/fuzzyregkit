@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use fuzzyregkit, please cite it as below."
+title: "fuzzyregkit: a unified toolkit for fuzzy regression"
+version: 1.0.0
+authors:
+  - family-names: "AL-Mohamad"
+    given-names: "M. Yamen"
+    email: "yamenmohamad@tabrizu.ac.ir"
+    orcid: "https://orcid.org/0009-0009-1665-7203"
+    affiliation: "Department of Statistics, University of Tabriz"
+  - family-names: "Parchami"
+    given-names: "Abbas"
+    website: "https://scholar.google.com/citations?user=oySVBNkAAAAJ&hl=en"
+  - family-names: "Akbari"
+    given-names: "Mohammad Ghasem"
+    website: "https://scholar.google.com/citations?user=nMyRThkAAAAJ&hl=en"
+license: MIT
+repository-code: "https://github.com/yamenetoo/fuzzyregkit"
+keywords: [fuzzy regression, fuzzy numbers, fuzzy statistics]

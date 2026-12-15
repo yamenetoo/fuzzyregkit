@@ -1,0 +1,11 @@
+__pycache__/
+*.egg-info/
+site/
+build/
+dist/
+.pytest_cache/
+docs/tikz/*.aux
+docs/tikz/*.log
+docs/tikz/*.pdf
+src/*.egg-info/
+*.pyc

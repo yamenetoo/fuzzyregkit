@@ -1,0 +1,25 @@
+\documentclass[tikz,border=6pt]{standalone}
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric,arrows.meta,positioning,fit,calc}
+\tikzset{box/.style={draw=#1!70!black,fill=#1!12,rounded corners=3pt,thick,align=center,minimum height=9mm,inner sep=5pt,font=\small},
+ dec/.style={draw=orange!70!black,fill=orange!15,diamond,aspect=2.6,thick,align=center,inner sep=1pt,font=\footnotesize},
+ arr/.style={-{Latex[length=2.6mm]},thick,draw=black!70}}
+\begin{document}
+
+\begin{tikzpicture}[node distance=7mm and 9mm]
+\node[box=blue,minimum width=40mm](num){\textbf{FuzzyArray}\\alpha-cuts ($n\times K$)\\triangular, trapezoidal,\\Gaussian, LR, interval, crisp};
+\node[box=blue,right=of num,minimum width=34mm](clr){\textbf{CLR encoding}\\centre $m$, left $l$,\\right $r$ spreads};
+\node[box=green,right=of clr,minimum width=44mm](base){\textbf{FuzzyRegressor}\\fit / predict / score / clone\\\texttt{reference} keys};
+\node[box=green,below=12mm of base,minimum width=44mm](cw){\textbf{ComponentwiseRegressor}\\one crisp learner per $m,l,r$};
+\node[box=green,right=of cw,minimum width=40mm](sp){\textbf{Special families}\\Tanaka LP, GLM, Beta,\\Panel, Time series};
+\node[box=orange,below=12mm of clr,minimum width=34mm](dist){\textbf{distances}\\Diamond, Coppi,\\Bertoluzza, support-L2};
+\node[box=orange,left=of dist,minimum width=40mm](met){\textbf{metrics}\\RMSE, MAE, fuzzy $R^2$,\\coverage, overlap};
+\node[box=violet,below=12mm of cw,minimum width=44mm](reg){\textbf{registry}\\make(), list\_methods()};
+\node[box=violet,left=of reg,minimum width=34mm](ref){\textbf{references}\\cite(), bibtex(),\\status};
+\node[box=violet,left=of ref,minimum width=40mm](cmp){\textbf{utils}\\compare\_models,\\bootstrap\_bands,\\make\_fuzzy\_data};
+\draw[arr](num)--(clr);\draw[arr](clr)--(base);\draw[arr](base)--(cw);
+\draw[arr](base.south east)--(sp.north west);
+\draw[arr](clr)--(dist);\draw[arr](dist)--(met);\draw[arr](cw)--(reg);\draw[arr](reg)--(ref);\draw[arr](ref)--(cmp);
+\draw[arr,dashed](met.south)--(cmp.north);
+\end{tikzpicture}
+\end{document}
