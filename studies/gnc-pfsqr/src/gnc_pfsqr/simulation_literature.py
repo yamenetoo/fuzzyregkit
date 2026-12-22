@@ -6,6 +6,7 @@ from .real_data_compare import (np,pd,TAUS,Parallel,delayed,parallel_config,fit_
 from .core import generate,oracle_endpoints,trapezoid_weights
 import argparse, itertools, traceback, time, json
 from pathlib import Path
+from .checkpoint import add_args as checkpoint_args, run_tasks, write_csv
 
 def raw_triplets(X,Y,p):
     R=np.stack([X[:,:p],.3+.2*X[:,p:2*p],.3+.2*X[:,2*p:]],axis=-1)
@@ -36,6 +37,24 @@ def replicate(n,p,rho,cont,r,seed,grid,methods,tau_grid,alpha_grid):
         row['runtime_sec']=time.perf_counter()-start; rows.append(row)
     return rows
 
+def save_literature_snapshot(out,results):
+    df=pd.DataFrame([row for rows in results for row in rows])
+    df=df.sort_values(["n","p","rho","contamination","rep","method"])
+    write_csv(df,out/"replications.csv")
+    write_csv(df[df.status!="ok"],out/"failures.csv")
+    keys=["n","p","rho","contamination","method"]
+    counts=df.assign(success=df.status.eq("ok").astype(int)).groupby(keys).agg(
+        total=("status","size"),successes=("success","sum")).reset_index()
+    ok=df[df.status=="ok"]
+    if len(ok):
+        cols=[c for c in ["oracle_rmse","pinball","crossing_rate","median_ME","median_MSM","runtime_sec"] if c in ok]
+        stats=ok.groupby(keys)[cols].agg(["mean","std","count"])
+        stats.columns=[f"{metric}_{stat}" for metric,stat in stats.columns]
+        stats=stats.reset_index()
+        for c in cols: stats[f"{c}_mcse"]=stats[f"{c}_std"]/np.sqrt(stats[f"{c}_count"])
+        counts=counts.merge(stats,on=keys,how="left")
+    write_csv(counts,out/"summary.csv")
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--n',nargs='+',type=int,default=[100,200]);p.add_argument('--p',type=int,default=5)
@@ -45,24 +64,17 @@ def main():
     p.add_argument('--lambda-grid',type=float,nargs='+',default=LAM);p.add_argument('--methods',nargs='+',choices=METHODS,default=METHODS)
     p.add_argument('--tau-grid',type=float,nargs='+',default=[0.,.01,.1,1.])
     p.add_argument('--alpha-grid',type=float,nargs='+',default=[0.,.01,.1,1.])
-    args=p.parse_args();out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
+    checkpoint_args(p)
+    args=p.parse_args(); out=Path(args.out)
+    if min(args.n)<20 or args.p<2 or args.reps<1 or min(args.rho)<0 or max(args.rho)>=1 or min(args.contamination)<0 or max(args.contamination)>=1:
+        p.error("Invalid simulation settings")
     tasks=list(itertools.product(args.n,args.rho,args.contamination,range(args.reps)))
-    seeds=np.random.SeedSequence(args.seed).spawn(len(tasks)); path=out/'replications.csv'
-    if path.exists(): raise FileExistsError('Choose a new output directory to prevent mixing experiments.')
-    (out/'config.json').write_text(json.dumps(vars(args),indent=2))
-    results=[]
-    with parallel_config(backend='loky',inner_max_num_threads=1):
-        stream=Parallel(n_jobs=args.jobs,return_as='generator_unordered',batch_size=1)(
-            delayed(replicate)(n,args.p,rho,cont,r,int(ss.generate_state(1)[0]),args.lambda_grid,args.methods,args.tau_grid,args.alpha_grid)
-            for (n,rho,cont,r),ss in zip(tasks,seeds))
-        # Keep heterogeneous success/error columns consistent in final CSV.
-        for i,rows in enumerate(stream,1):
-            results.extend(rows)
-            pd.DataFrame(results).to_csv(path,index=False)
-            print(f'Completed {i}/{len(tasks)}',flush=True)
-    df=pd.DataFrame(results);df[df.status!='ok'].to_csv(out/'failures.csv',index=False)
-    ok=df[df.status=='ok']; cols=[c for c in ['oracle_rmse','pinball','crossing_rate','median_ME','median_MSM','runtime_sec'] if c in ok]
-    if not ok.empty:
-        ok.groupby(['n','p','rho','contamination','method'])[cols].agg(['count','mean','std']).to_csv(out/'summary.csv')
+    seeds=np.random.SeedSequence(args.seed).spawn(len(tasks))
+    jobs=[(n,args.p,rho,cont,r,int(ss.generate_state(1)[0]),args.lambda_grid,args.methods,args.tau_grid,args.alpha_grid)
+          for (n,rho,cont,r),ss in zip(tasks,seeds)]
+    run_tasks(out,vars(args),"literature_simulation",jobs,replicate,args.jobs,
+              resume=args.resume,snapshot_every=args.snapshot_every,
+              snapshot=lambda result:save_literature_snapshot(out,result))
+    print("Outputs:",out,flush=True)
 
 if __name__=='__main__': main()
