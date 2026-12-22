@@ -10,6 +10,7 @@ from .core import (
 from scipy.optimize import minimize
 import argparse, time, traceback, json
 from pathlib import Path
+from .checkpoint import add_args as checkpoint_args, run_tasks, write_csv
 
 LAM = [.0001,.001,.005,.01,.02,.05,.1,.2,.5,1.]
 METHODS = ['package_fqr','independent','ridge_independent','ridge_sample_nc',
@@ -223,6 +224,26 @@ def fold_run(k,trall,te,R,Z,t,Y,ids,grid,seed,methods,
         diagnostics[-1]['runtime_sec']=time.perf_counter()-start
     return rows,diagnostics,predictions
 
+def save_real_snapshot(out,result,n):
+    cases=pd.DataFrame([r for a,_,_ in result for r in a])
+    diag=pd.DataFrame([r for _,a,_ in result for r in a])
+    preds=pd.DataFrame([r for _,_,a in result for r in a])
+    write_csv(cases,out/"case_scores.csv")
+    write_csv(diag,out/"fold_diagnostics.csv")
+    write_csv(preds,out/"predictions.csv")
+    write_csv(diag[diag.status!="ok"],out/"failures.csv")
+    counts=diag.assign(success=diag.status.eq("ok").astype(int)).groupby("method").agg(
+        folds_attempted=("status","size"),folds_successful=("success","sum"))
+    if not cases.empty:
+        summary=cases.groupby("method").agg(n=("id","count"),pinball=("pinball","mean"),
+            cross_rate=("crossed","mean"),shape_violation_rate=("invalid","mean"),
+            median_ME=("median_ME","mean"),median_MSM=("median_MSM","mean"),median_G1=("median_G1","mean"))
+        counts=counts.join(summary,how="left")
+    else:
+        counts["n"]=0
+    counts["complete"]=counts["n"].fillna(0)==n
+    write_csv(counts,out/"summary.csv",index=True)
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--data',default=str(Path(__file__).with_name('data')/'river2019.csv'))
@@ -233,6 +254,7 @@ def main():
     p.add_argument('--tau-grid',type=float,nargs='+',default=[0.,.01,.1,1.])
     p.add_argument('--alpha-grid',type=float,nargs='+',default=[0.,.01,.1,1.])
     p.add_argument('--methods',nargs='+',choices=METHODS,default=METHODS)
+    checkpoint_args(p)
     args=p.parse_args(); df,R,Y,Z,t=load_data(args.data)
     if args.bounds:
         b=json.loads(Path(args.bounds).read_text()); low=np.array(b['low']); high=np.array(b['high'])
@@ -244,18 +266,14 @@ def main():
     # Blocked cross-validation of the observed relationship, NOT forecasting:
     # training may contain times both before and after held-out blocks.
     blocks=np.array_split(np.argsort(t,kind='stable'),args.folds)
-    with parallel_config(backend='loky',inner_max_num_threads=1):
-        result=Parallel(n_jobs=args.jobs)(delayed(fold_run)(k,np.setdiff1d(np.arange(len(df)),te),te,
-              R,X,t,Y,ids,args.lambda_grid,args.seed,args.methods,args.tau_grid,args.alpha_grid) for k,te in enumerate(blocks))
-    out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
-    cases=pd.DataFrame([r for a,_,_ in result for r in a]); diag=pd.DataFrame([r for _,a,_ in result for r in a]); preds=pd.DataFrame([r for _,_,a in result for r in a])
-    cases.to_csv(out/'case_scores.csv',index=False); diag.to_csv(out/'fold_diagnostics.csv',index=False); preds.to_csv(out/'predictions.csv',index=False)
-    diag[diag.status!='ok'].to_csv(out/'failures.csv',index=False)
-    if not cases.empty:
-        summary=cases.groupby('method').agg(n=('id','count'),pinball=('pinball','mean'),cross_rate=('crossed','mean'),shape_violation_rate=('invalid','mean'),median_ME=('median_ME','mean'),median_MSM=('median_MSM','mean'),median_G1=('median_G1','mean'))
-        summary['complete']=summary.n==len(df)
-        summary.to_csv(out/'summary.csv'); print(summary.to_string())
-    (out/'config.json').write_text(json.dumps({**vars(args),'domain_low':low.tolist(),'domain_high':high.tolist(),'n':len(df),'taus':TAUS.tolist(),'baseline_notice':'Adaptations/surrogate, not exact paper replications'},indent=2,default=list))
-    print('Outputs:',out)
+    out=Path(args.out)
+    cfg={**vars(args),"domain_low":low.tolist(),"domain_high":high.tolist(),"n":len(df),
+         "taus":TAUS.tolist(),"baseline_notice":"Adaptations/surrogate, not exact paper replications"}
+    jobs=[(k,np.setdiff1d(np.arange(len(df)),te),te,R,X,t,Y,ids,args.lambda_grid,
+          args.seed,args.methods,args.tau_grid,args.alpha_grid) for k,te in enumerate(blocks)]
+    run_tasks(out,cfg,"triangular_real",jobs,fold_run,args.jobs,resume=args.resume,
+              snapshot_every=args.snapshot_every,snapshot=lambda r:save_real_snapshot(out,r,len(df)),
+              inputs={"data":args.data,"bounds":args.bounds})
+    print("Outputs:",out,flush=True)
 
 if __name__=='__main__': main()
