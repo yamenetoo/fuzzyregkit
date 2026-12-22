@@ -5,6 +5,26 @@
 
 Research prototype. The earlier estimator was evaluated in the study; the new fused and interval-core implementation has not yet been execution-tested. No results for the new version are claimed. This package is private on a dedicated branch and is not published to PyPI.
 
+
+## Google Colab + Google Drive (checkpoint and resume)
+
+[Open the Colab notebook source](notebooks/GNC_PFSQR_Colab.ipynb). The repository is private; authenticate in GitHub/Colab, or download the notebook and open it in Colab.
+
+1. Run the Drive mounting cell. It creates `/content/drive/MyDrive/GNC-PFSQR/{source,results,logs,data,notebooks}`.
+2. Run setup. On first use, provide a read-only GitHub token via Colab Secrets (`GITHUB_TOKEN`) or the hidden prompt. The token is not written to Drive. The notebook archives the exact source revision and pins the main dependencies; subsequent sessions use the archive.
+3. Choose `PRESET='smoke'` first, then `'full'`. Choose `EXPERIMENTS=['core','literature','real']` or only the desired mode. `JOBS=min(4,CPU)` is the conservative default; raise it only if Colab actually allocates enough cores and RAM.
+4. After disconnect, reopen and run the same cells with the same `RUN_ID`, preset, seed, source archive and scientific settings. **Do not launch two sessions into the same output directory.**
+
+Every completed Monte Carlo replication or CV fold is saved by the parent process to a checksummed JSON record under `checkpoints/` (sharded subfolders). `run_manifest.json` stores a configuration/source/input/dependency fingerprint; `progress.json` and CSV summaries are refreshed periodically (default every 10 newly finished tasks). On resume, completed records are restored and only pending tasks are executed. Completed failed method attempts are preserved in failures.csv; they are not retried automatically. Running tasks may be lost at disconnection; Drive synchronization is not a guarantee of persistence of the very last write. Interrupted CSV exports can be rebuilt from checkpoints. Corruption or incompatible configuration is reported instead of silently mixing experiments. Do not delete the checkpoint directory.
+
+Direct CLI example after mounting and installing (use identical scientific arguments when resuming):
+
+```bash
+gnc-literature --n 100 200 --p 5 --rho 0 0.5 0.9 0.95 0.99 --contamination 0 0.1 --reps 100 --jobs 2 --resume --snapshot-every 10 --out /content/drive/MyDrive/GNC-PFSQR/results/lit_full
+```
+
+All four CLIs support `--resume` and `--snapshot-every`. Use a new directory for changed scientific settings or legacy non-checkpointed results; changing only worker count or snapshot frequency is allowed. The notebook also saves source archive, dependency lock, environment listings, input copies for real-data analyses, session logs and predictions. Synthetic datasets are reproducible from the recorded seeds and source; raw synthetic draws and fitted solver objects are not individually serialized. The checkpoint code and tests have not been execution-tested.
+
 ## 1. What can I run?
 | Command | Experiment | Models |
 |---|---|---:|
@@ -155,7 +175,7 @@ gnc-trapezoid --help
 | `fold_diagnostics.csv` | Real-data fold diagnostics |
 | `predictions.csv` | Real-data alpha-cut predictions |
 
-Simulation and real-data commands have different output schemas. Inspect failures and successful counts before comparing. Use paired results on identical cases or seeds; do not compare different scenarios as if matched. Oracle RMSE is available only in simulations with known truth. Lower pinball loss and RMSE are better; crossing and shape violations should be near zero for global NC. The finite-domain certificate is distinct from observed crossing rate. An empty failure log is not proof of statistical superiority. Use fresh output paths; real-data CLI may overwrite existing result files. Save outputs and the code revision for publication.
+Simulation and real-data commands have different output schemas. Inspect failures and successful counts before comparing. Use paired results on identical cases or seeds; do not compare different scenarios as if matched. Oracle RMSE is available only in simulations with known truth. Lower pinball loss and RMSE are better; crossing and shape violations should be near zero for global NC. The finite-domain certificate is distinct from observed crossing rate. An empty failure log is not proof of statistical superiority. Use --resume with identical scientific settings to continue; otherwise choose a fresh output directory. Save outputs and the code revision for publication.
 
 ## 7. Custom real data
 River: 24 observations from Table 4, Example 4.2 (2019); included with attribution. A single original predictor cannot establish performance under multicollinearity.
