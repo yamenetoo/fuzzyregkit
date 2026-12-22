@@ -6,6 +6,7 @@ left spread, right spread (each block contains p predictors).
 """
 import argparse, json, time, traceback
 from pathlib import Path
+from .checkpoint import add_args as checkpoint_args, run_tasks, write_csv
 from .core import (np, pd, fs, TAUS, fit_method, endpoint_arrays,
                    integrated_loss, crossing_metrics, Parallel, delayed,
                    parallel_config)
@@ -72,6 +73,21 @@ def run_fold(k,trall,te,X,t,Y,ids,args):
         row["runtime_sec"]=time.perf_counter()-start; rows.append(row)
     return rows,preds
 
+def save_trapezoid_snapshot(out,res,total_folds):
+    df=pd.DataFrame([r for a,_ in res for r in a])
+    write_csv(df,out/"fold_diagnostics.csv")
+    write_csv(df[df.status!="ok"],out/"failures.csv")
+    write_csv(pd.DataFrame([r for _,a in res for r in a]),out/"predictions.csv")
+    summary=[]
+    for method,g in df.groupby("method"):
+        ok=g[g.status=="ok"]
+        row=dict(method=method,n_folds=len(ok),folds_attempted=len(g),complete=len(ok)==total_folds)
+        if len(ok):
+            row.update({c:np.average(ok[c],weights=ok.n_test) for c in
+                        ["pinball","cross_rate","cross_magnitude"]})
+        summary.append(row)
+    write_csv(pd.DataFrame(summary),out/"summary.csv")
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data",required=True); p.add_argument("--bounds",required=True)
@@ -81,26 +97,17 @@ def main():
     p.add_argument("--tau-grid",type=float,nargs="+",default=[0.,.01,.1])
     p.add_argument("--alpha-grid",type=float,nargs="+",default=[0.,.01,.1])
     p.add_argument("--methods",choices=METHODS,nargs="+",default=METHODS)
+    checkpoint_args(p)
     args=p.parse_args(); ids,X,t,Y=read(args.data,args.bounds)
     if not 2<=args.folds<=len(ids)//5: p.error("At least five cases per fold required")
-    out=Path(args.out); out.mkdir(parents=True,exist_ok=False)
-    (out/"config.json").write_text(json.dumps({**vars(args),"n_complete":len(ids)},indent=2))
+    out=Path(args.out)
     blocks=np.array_split(np.random.default_rng(args.seed).permutation(len(ids)),args.folds)
-    with parallel_config(backend="loky",inner_max_num_threads=1):
-        res=Parallel(n_jobs=args.jobs)(delayed(run_fold)(k,np.setdiff1d(np.arange(len(ids)),te),
-              te,X,t,Y,ids,args) for k,te in enumerate(blocks))
-    df=pd.DataFrame([r for a,_ in res for r in a])
-    df.to_csv(out/"fold_diagnostics.csv",index=False)
-    df[df.status!="ok"].to_csv(out/"failures.csv",index=False)
-    pd.DataFrame([r for _,a in res for r in a]).to_csv(out/"predictions.csv",index=False)
-    ok=df[df.status=="ok"]
-    if len(ok):
-        metrics=["pinball","cross_rate","cross_magnitude"]
-        summary=[]
-        for method,g in ok.groupby("method"):
-            summary.append(dict(method=method,n_folds=len(g),complete=len(g)==args.folds,
-                **{c:np.average(g[c],weights=g.n_test) for c in metrics}))
-        pd.DataFrame(summary).to_csv(out/"summary.csv",index=False)
+    jobs=[(k,np.setdiff1d(np.arange(len(ids)),te),te,X,t,Y,ids,args) for k,te in enumerate(blocks)]
+    run_tasks(out,{**vars(args),"n_complete":len(ids)},"trapezoid_real",jobs,run_fold,args.jobs,
+              resume=args.resume,snapshot_every=args.snapshot_every,
+              snapshot=lambda r:save_trapezoid_snapshot(out,r,args.folds),
+              inputs={"data":args.data,"bounds":args.bounds})
+    print("Outputs:",out,flush=True)
 
 if __name__=="__main__":
     main()
