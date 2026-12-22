@@ -115,6 +115,8 @@ def run_tasks(out,config,kind,tasks,worker,jobs,resume=False,snapshot_every=10,
         if existing["fingerprint"]!=meta["fingerprint"]:
             raise ValueError("Resume refused: configuration, input, source or dependency versions differ. Use original setup or a new output directory.")
         meta=existing
+        if not (out/"config.json").exists():
+            write_json(out/"config.json",meta["settings"])
     else:
         if any(out.iterdir()):
             raise FileExistsError("Nonempty legacy output directory without a checkpoint manifest; use a fresh --out.")
