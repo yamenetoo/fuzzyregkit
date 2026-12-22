@@ -28,6 +28,7 @@ import numpy as np
 import pandas as pd
 from joblib import Parallel, delayed, parallel_config
 from scipy import stats
+from .checkpoint import add_args as checkpoint_args, run_tasks, write_csv
 
 TAUS = np.array([0.10, 0.25, 0.50, 0.75, 0.90])
 METHODS = ("package_fqr", "independent", "ridge_independent",
@@ -579,6 +580,7 @@ def parse_args():
     p.add_argument("--solver",default="CLARABEL")
     p.add_argument("--methods",nargs="+",choices=METHODS,default=list(METHODS))
     p.add_argument("--out",type=Path,default=Path("ncqr_results"))
+    checkpoint_args(p)
     args=p.parse_args()
     if (min(args.n)<20 or min(args.p)<2 or args.reps<1 or args.jobs==0 or args.jobs<-1
             or min(args.rho)<0 or max(args.rho)>=1 or min(args.contamination)<0
@@ -589,9 +591,31 @@ def parse_args():
     return args
 
 
+def save_simulation_snapshot(out, results):
+    all_rows=[row for rows in results for row in rows]
+    df=pd.DataFrame(all_rows).sort_values(["n","p","rho","contamination","error","shape","rep","method"])
+    write_csv(df, out/"replications.csv")
+    keys=["n","p","rho","contamination","error","shape","method"]
+    counts=df.assign(success=df.status.eq("ok").astype(int)).groupby(keys,dropna=False).agg(
+        total=("status","size"),successes=("success","sum")).reset_index()
+    ok=df[df.status.eq("ok")]
+    if not ok.empty:
+        metrics=[m for m in METRICS if m in ok.columns]
+        grouped=ok.groupby(keys,dropna=False)[metrics]
+        summary=grouped.agg(["mean","std","count"])
+        summary.columns=[f"{m}_{s}" for m,s in summary.columns]
+        summary=summary.reset_index()
+        for m in metrics:
+            summary[f"{m}_mcse"]=summary[f"{m}_std"]/np.sqrt(summary[f"{m}_count"])
+        write_csv(counts.merge(summary,on=keys,how="left"),out/"summary.csv")
+    else:
+        write_csv(counts,out/"summary.csv")
+    write_csv(df[df.status.ne("ok")],out/"failures.csv")
+
+
+
 def main():
     args=parse_args()
-    args.out.mkdir(parents=True,exist_ok=True)
     settings=vars(args).copy()
     settings["out"]=str(args.out)
     scenarios=[Scenario(*x) for x in itertools.product(args.n,args.p,args.rho,
@@ -605,41 +629,11 @@ def main():
     from importlib.metadata import version
     settings["versions"]={x:version(x) for x in ("fuzzysample","numpy","scipy","cvxpy","joblib","pandas")}
     settings["taus"]=TAUS.tolist()
-    (args.out/"config.json").write_text(json.dumps(settings,indent=2),encoding="utf-8")
-    print(f"Scenarios={len(scenarios)}, replications={len(tasks)}, jobs={args.jobs}",flush=True)
-    raw_path=args.out/"replications.csv"
-    if raw_path.exists():
-        raise FileExistsError("Use a fresh output directory to avoid overwriting experiments.")
-    # One independent replication per process; all methods share the same data.
-    # Write completed tasks incrementally; errors remain in the output.
-    with parallel_config(backend="loky",inner_max_num_threads=1):
-        results=Parallel(n_jobs=args.jobs,return_as="generator_unordered",batch_size=1)(
-            delayed(run_rep)(sc,r,seed,settings) for sc,r,seed in tasks)
-        all_rows=[]
-        for i,rows in enumerate(results,1):
-            all_rows.extend(rows)
-            if i==1 or i%5==0 or i==len(tasks):
-                pd.DataFrame(all_rows).to_csv(raw_path,index=False)
-                print(f"Completed {i}/{len(tasks)} replications",flush=True)
-    df=pd.DataFrame(all_rows).sort_values(["n","p","rho","contamination","error","shape","rep","method"])
-    df.to_csv(raw_path,index=False)
-    keys=["n","p","rho","contamination","error","shape","method"]
-    counts=df.assign(success=df.status.eq("ok").astype(int)).groupby(keys,dropna=False).agg(
-        total=("status","size"),successes=("success","sum")).reset_index()
-    ok=df[df.status.eq("ok")]
-    if not ok.empty:
-        metrics=[m for m in METRICS if m in ok.columns]
-        grouped=ok.groupby(keys,dropna=False)[metrics]
-        summary=grouped.agg(["mean","std","count"])
-        summary.columns=[f"{m}_{s}" for m,s in summary.columns]
-        summary=summary.reset_index()
-        for m in metrics:
-            summary[f"{m}_mcse"]=summary[f"{m}_std"]/np.sqrt(summary[f"{m}_count"])
-        counts.merge(summary,on=keys,how="left").to_csv(args.out/"summary.csv",index=False)
-    else:
-        counts.to_csv(args.out/"summary.csv",index=False)
-    df[df.status.ne("ok")].to_csv(args.out/"failures.csv",index=False)
-    print(f"Saved {len(df)} method results; failures={int(df.status.ne('ok').sum())}",flush=True)
+    jobs=[(sc,r,seed,settings) for sc,r,seed in tasks]
+    run_tasks(args.out,settings,"core_simulation",jobs,run_rep,args.jobs,
+              resume=args.resume,snapshot_every=args.snapshot_every,
+              snapshot=lambda results:save_simulation_snapshot(args.out,results))
+    print("Outputs:",args.out,flush=True)
 
 
 if __name__=="__main__":
