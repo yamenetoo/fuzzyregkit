@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gnc-pfsqr"
+version = "0.2.0"
+description = "Globally non-crossing penalized fuzzy semiparametric quantile regression"
+requires-python = ">=3.10"
+dependencies = ["fuzzysample==0.7.1", "numpy>=1.24", "scipy>=1.10", "pandas>=2.0", "cvxpy>=1.5", "clarabel>=0.9", "joblib>=1.4"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+gnc-simulate = "gnc_pfsqr.core:main"
+gnc-real = "gnc_pfsqr.real_data_compare:main"
+gnc-literature = "gnc_pfsqr.simulation_literature:main"
+gnc-trapezoid = "gnc_pfsqr.trapezoid:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+gnc_pfsqr = ["data/*.csv"]
